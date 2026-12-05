@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Us Together 💗</title>
+<style>
+:root{--pink:#ff6f9f;--ink:#49364b;--cream:#fff8f2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#ffe7ef,#fff4df);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;min-height:100vh}
+button,input{font:inherit}button{border:0;border-radius:16px;padding:12px 16px;background:var(--pink);color:white;font-weight:750;box-shadow:0 4px 0 #d94f7f}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #d94f7f}
+.panel{max-width:760px;margin:0 auto;padding:20px}.card{background:#ffffffdf;border:2px solid #fff;border-radius:24px;padding:18px;box-shadow:0 12px 35px #a64b6b20;margin:14px 0}
+h1{margin:8px 0;font-size:clamp(28px,7vw,42px)}h2{margin:0 0 8px}.muted{opacity:.72;font-size:14px}
+input{width:100%;padding:13px;border:2px solid #f4c6d5;border-radius:14px;margin:7px 0 12px;background:white;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}
+#scene{height:390px;border-radius:22px;overflow:hidden;position:relative;background:linear-gradient(#b7e8ff 0 55%,#8fd18b 55%);border:3px solid white}
+#scene.beach{background:linear-gradient(#9cddff 0 48%,#ffe1a1 48%)}#scene.cinema{background:linear-gradient(#332b50,#17152c)}#scene.cafe{background:linear-gradient(#f9d6bb,#b87960)}
+#scene.park{background:linear-gradient(#b7e8ff 0 55%,#8fd18b 55%)}
+.sun{position:absolute;right:28px;top:24px;width:55px;height:55px;border-radius:50%;background:#ffe17a}
+.ground{position:absolute;bottom:0;height:38%;width:100%;background:#69b96d}
+#scene.beach .ground{background:#f1cf8b}#scene.cinema .ground{background:#25213d}#scene.cafe .ground{background:#a66c51}
+.avatar{position:absolute;bottom:25%;width:74px;text-align:center;transition:left .35s,bottom .35s;z-index:3}
+.avatar .person{font-size:48px;filter:drop-shadow(0 4px 2px #0002)}.avatar .name{font-size:12px;font-weight:800;background:#fff;border-radius:10px;padding:3px 7px;white-space:nowrap}
+#objects{position:absolute;inset:0;pointer-events:none}.object{position:absolute;font-size:46px;filter:drop-shadow(0 3px 2px #0002)}
+#chat{height:110px;overflow:auto;background:#fff8;border-radius:14px;padding:10px;font-size:14px}
+#status{font-size:13px;font-weight:700}.place{background:#fff;color:var(--ink);box-shadow:none;border:2px solid #f4c6d5}
+#controls button{min-width:58px}.bubble{background:#fff;border-radius:16px;padding:10px;margin:5px 0}
+</style></head>
+<body><main class="panel">
+<section id="lobby">
+ <div class="card">
+  <div style="font-size:42px">💗</div><h1>Us Together</h1>
+  <p>A tiny two-player world. Meet in the same room, explore little places and collect memories together.</p>
+  <label>Your name</label><input id="name" maxlength="16" placeholder="Your name">
+  <label>Room code</label><input id="room" maxlength="12" placeholder="e.g. SUNSET7">
+  <div class="row"><button id="create">Create room</button><button id="join">Join room</button></div>
+  <p class="muted">One person creates a room and shares the code. The other joins from their own phone.</p>
+  <div id="lobbyMsg" class="muted"></div>
+ </div>
+</section>
+<section id="game" class="hidden">
+ <div class="row" style="align-items:center"><div><h1>Us Together 💗</h1><div id="status">Connecting…</div></div><button id="copy">Copy room code</button></div>
+ <div class="card">
+  <div class="row" id="places"><button class="place" data-place="cafe">☕ Café</button><button class="place" data-place="park">🌳 Park</button><button class="place" data-place="beach">🏖️ Beach</button><button class="place" data-place="cinema">🎬 Cinema</button></div>
+  <div id="scene" class="park"><div class="sun"></div><div class="ground"></div><div id="objects"></div><div id="players"></div></div>
+  <p id="sceneHint" class="muted">Wander around together. Tap an object to make a memory.</p>
+  <div id="controls" class="row" style="justify-content:center;margin-top:10px">
+   <button data-move="left">⬅️</button><button data-move="up">⬆️</button><button data-move="down">⬇️</button><button data-move="right">➡️</button><button id="interact">💞 Interact</button>
+  </div>
+ </div>
+ <div class="card"><h2>Our memories <span id="score">0</span> ✨</h2><div id="chat"></div></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let ws, roomCode='', myId='', state=null, myName='';
+const places={
+ cafe:{title:'The little café',hint:'Share a warm drink and a sweet treat.',objects:[['☕',22,54,'Coffee date'],['🍰',72,60,'A slice of cake'],['🪴',48,35,'A tiny plant']]},
+ park:{title:'The park',hint:'Find a quiet spot beneath the trees.',objects:[['🌳',18,44,'Our shady tree'],['🌷',70,66,'A flower for you'],['🧺',47,70,'A picnic together']]},
+ beach:{title:'The beach',hint:'Listen to the waves and collect a seashell.',objects:[['🐚',22,70,'A seashell keepsake'],['🌴',75,43,'A palm-tree moment'],['🏐',48,65,'A beach game']]},
+ cinema:{title:'The cinema',hint:'Pick a movie and share the popcorn.',objects:[['🍿',25,64,'Shared popcorn'],['🎟️',70,58,'Two tickets'],['⭐',49,30,'Our movie night']]}
+};
+function say(t){const d=document.createElement('div');d.className='bubble';d.textContent=t;$('chat').prepend(d)}
+function connect(code,create){
+ roomCode=code.toUpperCase();myName=$('name').value.trim()||'Player';
+ const scheme=location.protocol==='https:'?'wss':'ws';
+ ws=new WebSocket(`${scheme}://${location.host}/room/${encodeURIComponent(roomCode)}`);
+ ws.onopen=()=>ws.send(JSON.stringify({type:create?'create':'join',name:myName}));
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='error'){$('lobbyMsg').textContent=m.message;return}
+ if(m.type==='welcome'){myId=m.playerId;$('lobby').classList.add('hidden');$('game').classList.remove('hidden');$('status').textContent=`Room ${roomCode} · waiting for your person…`;say('You entered your little world 💗')}
+ if(m.type==='state'){state=m.state;render()}
+ if(m.type==='notice')say(m.message);
+ };
+ ws.onclose=()=>{if(!$('game').classList.contains('hidden'))$('status').textContent='Connection lost. Refresh to reconnect.'};
+}
+$('create').onclick=()=>connect(($('room').value.trim()||Math.random().toString(36).slice(2,8)).toUpperCase(),true);
+$('join').onclick=()=>{if(!$('room').value.trim()){$('lobbyMsg').textContent='Enter the room code first.';return}connect($('room').value.trim(),false)};
+function send(data){if(ws&&ws.readyState===1)ws.send(JSON.stringify(data))}
+function render(){
+ if(!state)return;const p=state.players||{};const ids=Object.keys(p);
+ $('status').textContent=`Room ${roomCode} · ${ids.length}/2 players connected`;
+ $('score').textContent=state.memories.length;
+ const place=state.place||'park';$('scene').className=place;$('sceneHint').textContent=places[place].hint;
+ $('objects').innerHTML='';places[place].objects.forEach(([emoji,x,y,label])=>{const el=document.createElement('div');el.className='object';el.textContent=emoji;el.style.left=x+'%';el.style.top=y+'%';el.style.pointerEvents='auto';el.style.cursor='pointer';el.title=label;el.onclick=()=>send({type:'memory',label});$('objects').append(el)});
+ $('players').innerHTML='';Object.entries(p).forEach(([id,pl],i)=>{const el=document.createElement('div');el.className='avatar';el.style.left=`${pl.x}%`;el.style.bottom=`${pl.y}%`;el.innerHTML=`<div class="person">${i===0?'🧑🏻‍🦱':'👩🏻‍🦱'}</div><div class="name"></div>`;el.querySelector('.name').textContent=pl.name;$('players').append(el)});
+ $('chat').innerHTML='';state.memories.slice().reverse().forEach(m=>{const d=document.createElement('div');d.className='bubble';d.textContent=`✨ ${m.by}: ${m.label}`;$('chat').append(d)});
+}
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>send({type:'move',direction:b.dataset.move}));
+document.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>send({type:'place',place:b.dataset.place}));
+$('interact').onclick=()=>send({type:'memory',label:'A little moment together 💗'});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);$('status').textContent='Room code copied!'}catch{$('status').textContent='Room code: '+roomCode}};
+</script></body></html>
