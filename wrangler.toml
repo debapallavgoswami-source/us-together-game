@@ -4,7 +4,7 @@ main = "Worker/Index.js"
 compatibility_date = "2026-12-05"
 
 [assets]
-directory = "."
+directory = "./public"
 binding = "ASSETS"
 run_worker_first = true
 
